@@ -11,6 +11,15 @@
 export const CONTRACT_CLASS = 'contract'
 export const DEFAULT_CONTRACT_PERIODS = 13 // data/finance_rules.json default_contract_periods
 export const PAY_PERIOD_WEEKS = 4
+// Signing bonus per pay period, paid with the wage; on an early exit the remainder
+// (signing_bonus × periods_left) is paid at once. Default = floor(power at signing /
+// divisor); for a starting contract the power at signing is the wage.
+export const SIGNING_BONUS_DIVISOR = 3 // data/finance_rules.json signing_bonus_divisor
+
+export function defaultSigningBonus(wage) {
+  const w = toInt(wage)
+  return Number.isInteger(w) && w > 0 ? Math.floor(w / SIGNING_BONUS_DIVISOR) : 0
+}
 
 export function parseData(entity) {
   if (!entity?.CustomData) return {}
@@ -46,13 +55,15 @@ export function findContractsOfPlayer(playerId, allItems) {
 // Starting-contract defaults: wage equals catalog power, a full year, signed before the game
 export function defaultContractData(player, club) {
   const power = toInt(parseData(player).power)
+  const wage = Number.isInteger(power) && power > 0 ? power : 1
   return {
     player_id: player?.ItemId || '',
     club_id: club?.ItemId || '',
-    wage: Number.isInteger(power) && power > 0 ? power : 1,
+    wage,
     length_periods: DEFAULT_CONTRACT_PERIODS,
     periods_left: DEFAULT_CONTRACT_PERIODS,
-    signed_week: 0
+    signed_week: 0,
+    signing_bonus: defaultSigningBonus(wage)
   }
 }
 
@@ -117,7 +128,14 @@ export function contractIssues(contract, allItems) {
     issues.push({ severity: 'error', message: 'signed_week: целое число ≥ 0' })
   }
 
-  for (const key of ['wage', 'length_periods', 'periods_left', 'signed_week']) {
+  const bonus = toInt(data.signing_bonus)
+  if (data.signing_bonus === undefined) {
+    issues.push({ severity: 'warning', message: `Нет signing_bonus — игра возьмёт ${defaultSigningBonus(data.wage)} (wage // ${SIGNING_BONUS_DIVISOR}); лучше записать явно` })
+  } else if (!Number.isInteger(bonus) || bonus < 0) {
+    issues.push({ severity: 'error', message: 'signing_bonus: целое число ≥ 0' })
+  }
+
+  for (const key of ['wage', 'length_periods', 'periods_left', 'signed_week', 'signing_bonus']) {
     if (typeof data[key] === 'string') {
       issues.push({ severity: 'warning', message: `${key} записан строкой — лучше числом` })
       break

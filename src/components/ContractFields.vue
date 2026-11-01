@@ -111,6 +111,28 @@
         <span class="cf-note" title="Стартовый остаток: дальше игра ведёт его сама. Меньше срока — только для «уже отработанного» контракта">выплат из {{ data.length_periods ?? '?' }} на старте</span>
       </div>
 
+      <span class="cf-label">Подъёмные</span>
+      <div class="cf-inline">
+        <input
+          type="number"
+          min="0"
+          class="cf-num"
+          :value="data.signing_bonus ?? ''"
+          :placeholder="String(suggestedBonus)"
+          @change="setInt('signing_bonus', $event.target.value)"
+        />
+        <span class="cf-note" :title="`При досрочном уходе остаток ${toInt(data.signing_bonus) || 0} × ${toInt(data.periods_left) || 0} гасится сразу`">$ за период сверх ставки</span>
+        <button
+          v-if="toInt(data.signing_bonus) !== suggestedBonus"
+          type="button"
+          class="cf-btn"
+          :title="`Правило: ставка // ${SIGNING_BONUS_DIVISOR}`"
+          @click="set('signing_bonus', suggestedBonus)"
+        >
+          По ставке: {{ suggestedBonus }}
+        </button>
+      </div>
+
       <span class="cf-label">Подписан</span>
       <div class="cf-inline">
         <input
@@ -138,7 +160,9 @@ import { usePlayFabData } from '../composables/usePlayFabData'
 import {
   CONTRACT_CLASS,
   PAY_PERIOD_WEEKS,
+  SIGNING_BONUS_DIVISOR,
   contractIssues,
+  defaultSigningBonus,
   findClubOfPlayer,
   parseData,
   toInt
@@ -185,6 +209,9 @@ const playerPower = computed(() => {
   const n = toInt(parseData(player.value).power)
   return Number.isInteger(n) ? n : 0
 })
+// Rule default for the bonus; a hand-set value is never overwritten, only offered
+const suggestedBonus = computed(() => defaultSigningBonus(data.value?.wage))
+
 const bundleClub = computed(() =>
   data.value?.player_id ? findClubOfPlayer(data.value.player_id, state.entities) : null
 )
