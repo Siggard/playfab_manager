@@ -117,20 +117,33 @@
           type="number"
           min="0"
           class="cf-num"
-          :value="data.signing_bonus ?? ''"
+          :value="data.bonus_total ?? ''"
           :placeholder="String(suggestedBonus)"
-          @change="setInt('signing_bonus', $event.target.value)"
+          @change="setBonusTotal($event.target.value)"
         />
-        <span class="cf-note" :title="`При досрочном уходе остаток ${toInt(data.signing_bonus) || 0} × ${toInt(data.periods_left) || 0} гасится сразу`">$ за период сверх ставки</span>
+        <span class="cf-note" :title="`Выплачиваются по ${SIGNING_BONUS_PER_PERIOD} $ за период; если контракт короче — остаток в последнюю выплату`">$ за весь контракт</span>
         <button
-          v-if="toInt(data.signing_bonus) !== suggestedBonus"
+          v-if="toInt(data.bonus_total) !== suggestedBonus"
           type="button"
           class="cf-btn"
-          :title="`Правило: ставка // ${SIGNING_BONUS_DIVISOR}`"
-          @click="set('signing_bonus', suggestedBonus)"
+          :title="`Правило: ставка, если она ≥ ${SIGNING_BONUS_MIN_POWER}, иначе 0`"
+          @click="setBonusTotal(suggestedBonus)"
         >
           По ставке: {{ suggestedBonus }}
         </button>
+      </div>
+
+      <span class="cf-label">Выплачено</span>
+      <div class="cf-inline">
+        <input
+          type="number"
+          min="0"
+          :max="toInt(data.bonus_total) || 0"
+          class="cf-num"
+          :value="data.bonus_paid ?? ''"
+          @change="setInt('bonus_paid', $event.target.value)"
+        />
+        <span class="cf-note" title="Сколько подъёмных уже выплачено до старта партии. Меньше суммы — клуб ещё должен игроку; при досрочном уходе весь остаток гасится сразу">из {{ data.bonus_total ?? '?' }}{{ bonusLeftNote }}</span>
       </div>
 
       <span class="cf-label">Подписан</span>
@@ -160,9 +173,10 @@ import { usePlayFabData } from '../composables/usePlayFabData'
 import {
   CONTRACT_CLASS,
   PAY_PERIOD_WEEKS,
-  SIGNING_BONUS_DIVISOR,
+  SIGNING_BONUS_MIN_POWER,
+  SIGNING_BONUS_PER_PERIOD,
   contractIssues,
-  defaultSigningBonus,
+  defaultBonusTotal,
   findClubOfPlayer,
   parseData,
   toInt
@@ -209,8 +223,15 @@ const playerPower = computed(() => {
   const n = toInt(parseData(player.value).power)
   return Number.isInteger(n) ? n : 0
 })
-// Rule default for the bonus; a hand-set value is never overwritten, only offered
-const suggestedBonus = computed(() => defaultSigningBonus(data.value?.wage))
+// Rule default for the bonus sum; a hand-set value is never overwritten, only offered
+const suggestedBonus = computed(() => defaultBonusTotal(data.value?.wage))
+const bonusLeftNote = computed(() => {
+  const total = toInt(data.value?.bonus_total)
+  const paid = toInt(data.value?.bonus_paid)
+  if (!Number.isInteger(total) || !Number.isInteger(paid)) return ''
+  const left = total - paid
+  return left > 0 ? `, ещё должны ${left}` : ' — выплачено целиком'
+})
 
 const bundleClub = computed(() =>
   data.value?.player_id ? findClubOfPlayer(data.value.player_id, state.entities) : null
@@ -250,6 +271,18 @@ function set(key, value) {
 function setInt(key, value) {
   const n = parseInt(value, 10)
   update(obj => { obj[key] = Number.isNaN(n) ? 0 : n })
+}
+
+// Changing the sum keeps "paid" in step unless part of it is still owed
+function setBonusTotal(value) {
+  const n = parseInt(value, 10)
+  if (Number.isNaN(n) || n < 0) return
+  update(obj => {
+    const oldTotal = toInt(obj.bonus_total)
+    const paid = toInt(obj.bonus_paid)
+    obj.bonus_total = n
+    if (!Number.isInteger(paid) || paid === oldTotal || paid > n) obj.bonus_paid = n
+  })
 }
 
 // Changing the term keeps "left" in step unless it was deliberately shortened
