@@ -108,6 +108,7 @@ import { ref, computed, onMounted } from 'vue'
 import TagEditor from './TagEditor.vue'
 import ImageUploader from './ImageUploader.vue'
 import { usePlayFabData } from '../composables/usePlayFabData'
+import { useImageManager } from '../composables/useImageManager'
 import { getTypeIcon, isValidJSON } from '../utils/entityHelpers'
 
 const props = defineProps({
@@ -120,6 +121,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'save', 'delete'])
 
 const { getEntityById, updateEntity, deleteEntity, state } = usePlayFabData()
+const { generateImagePath, hasImage } = useImageManager()
 
 const editData = ref(null)
 const customDataString = ref('')
@@ -127,7 +129,7 @@ const customDataValid = ref(true)
 const customDataError = ref('')
 const bundleImagePath = ref(null)
 
-onMounted(() => {
+onMounted(async () => {
   // Deep clone bundle data
   editData.value = JSON.parse(JSON.stringify(props.bundle))
 
@@ -142,6 +144,14 @@ onMounted(() => {
     }
   } else {
     customDataString.value = '{}'
+  }
+
+  // No explicit imagePath — pick up a file that follows the <class>/<id>.png convention
+  if (!bundleImagePath.value) {
+    const defaultPath = generateImagePath(editData.value.ItemClass, editData.value.ItemId)
+    if (await hasImage(defaultPath)) {
+      bundleImagePath.value = defaultPath
+    }
   }
 })
 

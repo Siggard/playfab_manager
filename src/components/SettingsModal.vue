@@ -136,7 +136,9 @@
                 <span v-if="imageFolderGranted" class="folder-ok">access granted</span>
                 <span v-else class="folder-warn">access needs re-grant — click "Re-grant access"</span>
               </div>
-              <div v-else class="folder-empty">No folder selected.</div>
+              <div v-else class="folder-empty">
+                No folder selected — using <code>images/content</code> of the connected game project.
+              </div>
             </div>
 
             <div class="data-actions">

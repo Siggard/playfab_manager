@@ -1,6 +1,8 @@
 <template>
   <div class="entity-thumb" :style="{ width: size + 'px', height: size + 'px' }">
     <img v-if="imageUrl" :src="imageUrl" :alt="entity.DisplayName || entity.ItemId" />
+    <!-- Shown while there is no image, e.g. a type icon -->
+    <slot v-else />
   </div>
 </template>
 
@@ -13,7 +15,7 @@ const props = defineProps({
   size: { type: Number, default: 32 }
 })
 
-const { getImagePreview, generateImagePath } = useImageManager()
+const { getImagePreview, generateImagePath, imageRootKey } = useImageManager()
 const imageUrl = ref(null)
 
 function getImagePath() {
@@ -35,6 +37,8 @@ async function loadImage() {
 
 onMounted(loadImage)
 watch(getImagePath, loadImage)
+// Image folder connected / permission granted after the card was mounted
+watch(imageRootKey, loadImage)
 onUnmounted(() => {
   if (imageUrl.value && imageUrl.value.startsWith('blob:')) {
     URL.revokeObjectURL(imageUrl.value)

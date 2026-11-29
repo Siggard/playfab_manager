@@ -1,5 +1,6 @@
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { openDB } from 'idb'
+import { getProjectImagesDir, gameProjectName, gameProjectPermission } from './useGameProject'
 
 const DB_NAME = 'playfab-editor-images'
 const DB_VERSION = 2
@@ -43,12 +44,21 @@ async function checkPermission(handle) {
   return permissionGranted.value
 }
 
-async function getRootHandle() {
+// Image root: an explicitly picked folder wins; otherwise images/content of the
+// connected game project, so connecting the project is enough.
+async function getRootHandle({ create = false } = {}) {
   const handle = await loadHandle()
-  if (!handle) return null
-  const ok = await checkPermission(handle)
-  return ok ? handle : null
+  if (handle && await checkPermission(handle)) return handle
+  return getProjectImagesDir({ create })
 }
+
+// Changes whenever the image root may have changed — components re-load previews on it
+const imageRootKey = computed(() => [
+  folderName.value,
+  permissionGranted.value,
+  gameProjectName.value,
+  gameProjectPermission.value
+].join('|'))
 
 function splitPath(relPath) {
   const parts = relPath.split('/').filter(Boolean)
@@ -138,9 +148,9 @@ export function useImageManager() {
     if (!file.type.startsWith('image/')) {
       throw new Error('File must be an image')
     }
-    const root = await getRootHandle()
+    const root = await getRootHandle({ create: true })
     if (!root) {
-      throw new Error('No image folder configured. Open Settings → PlayFab → Pick Folder.')
+      throw new Error('Нет папки для картинок: подключите проект игры (📂 вверху) или выберите папку в Settings.')
     }
 
     const ext = extFromFile(file)
@@ -237,6 +247,7 @@ export function useImageManager() {
     forgetFolder,
     folderName,
     permissionGranted,
+    imageRootKey,
 
     uploadImage,
     getImagePreview,

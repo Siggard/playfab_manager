@@ -41,7 +41,9 @@
           @click="$emit('edit-item', teamEntity)"
           title="Open team editor"
         >
-          <span class="team-icon">{{ getTypeIcon('team') }}</span>
+          <EntityThumbnail :entity="teamEntity" :size="28">
+            <span class="team-icon">{{ getTypeIcon('team') }}</span>
+          </EntityThumbnail>
           <span class="team-name">{{ teamEntity.DisplayName || teamEntity.ItemId }}</span>
           <span class="team-id">{{ teamEntity.ItemId }}</span>
           <span v-if="teamInfo.power" class="team-stat">&#9889;{{ teamInfo.power }}</span>
@@ -319,6 +321,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import BundleItemGroup from './BundleItemGroup.vue'
 import EntityCard from './EntityCard.vue'
+import EntityThumbnail from './EntityThumbnail.vue'
 import { usePlayFabData } from '../composables/usePlayFabData'
 import { useSettings } from '../composables/useSettings'
 import {

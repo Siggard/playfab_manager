@@ -125,7 +125,7 @@ const props = defineProps({
 
 defineEmits(['edit'])
 
-const { getImagePreview, generateImagePath } = useImageManager()
+const { getImagePreview, generateImagePath, imageRootKey } = useImageManager()
 const { hasErrors, hasWarnings, getIssues } = useValidation()
 const { state } = usePlayFabData()
 
@@ -247,6 +247,11 @@ onMounted(() => {
 
 // Re-load image when entity ID, class or CustomData.imagePath changes
 watch(getImagePath, () => {
+  loadImage()
+})
+
+// Image folder connected / permission granted after the card was mounted
+watch(imageRootKey, () => {
   loadImage()
 })
 

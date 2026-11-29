@@ -92,6 +92,30 @@ async function loadHandle() {
   return cachedHandle
 }
 
+// Catalog images live next to the data: <game project>/images/content/<class>/<id>.png
+export const IMAGES_SUBPATH = ['images', 'content']
+
+// Reactive bits the image manager watches to know when the project folder appeared
+export { projectName as gameProjectName, permissionGranted as gameProjectPermission }
+
+// <project>/images/content, or null when no project root is connected / no permission.
+// Never prompts, so it is safe to call outside a user gesture.
+export async function getProjectImagesDir({ create = false } = {}) {
+  const handle = await loadHandle()
+  // A handle to data/catalog itself gives no way up to the project root
+  if (!handle || pointsAtCatalog.value) return null
+  try {
+    if ((await handle.queryPermission({ mode: 'readwrite' })) !== 'granted') return null
+    let dir = handle
+    for (const part of IMAGES_SUBPATH) {
+      dir = await dir.getDirectoryHandle(part, { create })
+    }
+    return dir
+  } catch {
+    return null
+  }
+}
+
 async function hasEntry(dir, name, kind) {
   try {
     if (kind === 'directory') await dir.getDirectoryHandle(name)

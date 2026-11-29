@@ -68,7 +68,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update'])
 
-const { uploadImage, getImagePreview, removeImage } = useImageManager()
+const { uploadImage, getImagePreview, removeImage, imageRootKey } = useImageManager()
 
 const fileInput = ref(null)
 const isDragOver = ref(false)
@@ -98,6 +98,13 @@ watch(() => props.currentImage, async (newPath) => {
     previewUrl.value = await getImagePreview(newPath)
   } else {
     previewUrl.value = null
+  }
+})
+
+// Image folder connected / permission granted while the editor is open
+watch(imageRootKey, async () => {
+  if (currentPath.value) {
+    previewUrl.value = await getImagePreview(currentPath.value)
   }
 })
 
