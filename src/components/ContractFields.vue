@@ -5,7 +5,7 @@
     </div>
 
     <div v-else class="cf-grid">
-      <span class="cf-label">Игрок</span>
+      <span class="cf-label">Игрок<span class="cf-help" tabindex="0" aria-label="Подсказка">?<span class="cf-tip">{{ HELP.player }}</span></span></span>
       <div class="cf-inline">
         <template v-if="lockPlayer">
           <span class="cf-fixed">{{ playerLabel }}</span>
@@ -24,7 +24,7 @@
         </select>
       </div>
 
-      <span class="cf-label">Клуб</span>
+      <span class="cf-label">Клуб<span class="cf-help" tabindex="0" aria-label="Подсказка">?<span class="cf-tip">{{ HELP.club }}</span></span></span>
       <div class="cf-inline">
         <select :value="data.club_id || ''" @change="set('club_id', $event.target.value)">
           <option value="">— выберите клуб —</option>
@@ -49,7 +49,7 @@
         </button>
       </div>
 
-      <span class="cf-label">Ставка за период</span>
+      <span class="cf-label">Ставка за период<span class="cf-help" tabindex="0" aria-label="Подсказка">?<span class="cf-tip">{{ HELP.wage }}</span></span></span>
       <div class="cf-inline">
         <input
           type="number"
@@ -70,7 +70,7 @@
         </button>
       </div>
 
-      <span class="cf-label">Срок</span>
+      <span class="cf-label">Срок<span class="cf-help" tabindex="0" aria-label="Подсказка">?<span class="cf-tip">{{ HELP.length }}</span></span></span>
       <div class="cf-inline">
         <input
           type="number"
@@ -98,7 +98,7 @@
         <span class="cf-note">пресеты срока</span>
       </div>
 
-      <span class="cf-label">Осталось</span>
+      <span class="cf-label">Осталось<span class="cf-help" tabindex="0" aria-label="Подсказка">?<span class="cf-tip">{{ HELP.left }}</span></span></span>
       <div class="cf-inline">
         <input
           type="number"
@@ -108,10 +108,10 @@
           :value="data.periods_left ?? ''"
           @change="setInt('periods_left', $event.target.value)"
         />
-        <span class="cf-note" title="Стартовый остаток: дальше игра ведёт его сама. Меньше срока — только для «уже отработанного» контракта">выплат из {{ data.length_periods ?? '?' }} на старте</span>
+        <span class="cf-note">выплат из {{ data.length_periods ?? '?' }} на старте</span>
       </div>
 
-      <span class="cf-label">Подъёмные</span>
+      <span class="cf-label">Подъёмные<span class="cf-help" tabindex="0" aria-label="Подсказка">?<span class="cf-tip">{{ HELP.bonusTotal }}</span></span></span>
       <div class="cf-inline">
         <input
           type="number"
@@ -133,7 +133,7 @@
         </button>
       </div>
 
-      <span class="cf-label">Выплачено</span>
+      <span class="cf-label">Выплачено<span class="cf-help up" tabindex="0" aria-label="Подсказка">?<span class="cf-tip">{{ HELP.bonusPaid }}</span></span></span>
       <div class="cf-inline">
         <input
           type="number"
@@ -143,19 +143,12 @@
           :value="data.bonus_paid ?? ''"
           @change="setInt('bonus_paid', $event.target.value)"
         />
-        <span class="cf-note" title="Сколько подъёмных уже выплачено до старта партии. Меньше суммы — клуб ещё должен игроку; при досрочном уходе весь остаток гасится сразу">из {{ data.bonus_total ?? '?' }}{{ bonusLeftNote }}</span>
+        <span class="cf-note">из {{ data.bonus_total ?? '?' }}{{ bonusLeftNote }}</span>
       </div>
 
-      <span class="cf-label">Подписан</span>
+      <span class="cf-label">Подписан<span class="cf-help up" tabindex="0" aria-label="Подсказка">?<span class="cf-tip">{{ HELP.signed }}</span></span></span>
       <div class="cf-inline">
-        <input
-          type="number"
-          min="0"
-          class="cf-num"
-          :value="data.signed_week ?? ''"
-          @change="setInt('signed_week', $event.target.value)"
-        />
-        <span class="cf-note">{{ toInt(data.signed_week) === 0 ? 'неделя 0 — до начала партии' : 'сквозная неделя партии' }}</span>
+        <span class="cf-note">до начала партии (неделя 0)</span>
       </div>
     </div>
 
@@ -193,6 +186,19 @@ const emit = defineEmits(['update:modelValue'])
 const { state } = usePlayFabData()
 
 const TERM_PRESETS = [3, 6, 13, 26]
+
+const W = PAY_PERIOD_WEEKS
+// Field hints (hover/focus the "?" next to a label); each ends with an example
+const HELP = {
+  player: 'player_id — чей это контракт. Связь взаимная: у игрока в ответ должен стоять contract_id этой записи, иначе игра не примет каталог.\n\nПример: contract_17 → player_id = player_17, а у player_17 contract_id = contract_17.',
+  club: 'club_id — клуб-владелец контракта. Должен совпадать с клубом, в бандле которого лежит игрок.\n\nПример: игрок лежит в бандле club_2 → club_id = club_2.',
+  wage: `wage — зарплата игрока за один расчётный период (${W} недели). Платится на каждой выплате, пока контракт действует, и входит в ФОТ клуба. После подписания не меняется. У стартового контракта по правилу равна силе игрока.\n\nПример: сила 5 → ставка 5: клуб платит игроку 5 $ раз в ${W} недели.`,
+  length: `length_periods — полный срок контракта в периодах по ${W} недели. Сам не тикает, нужен для показа «контракт на N периодов».\n\nПример: 13 периодов = ${13 * W} недели.`,
+  left: `periods_left — сколько выплат осталось на старте партии (не больше срока). После каждой выплаты уменьшается на 1; на нуле контракт истекает, и игрок уходит на рынок свободных агентов. Меньше срока — контракт «уже частично отработан».\n\nПример: срок 13, осталось 13 — свежий контракт; осталось 4 — истечёт через 4 выплаты (≈ ${4 * W} недель).`,
+  bonusTotal: `bonus_total — подъёмные: сумма, обещанная игроку за подпись, на весь контракт (от срока не зависит). Платится поверх зарплаты по ${SIGNING_BONUS_PER_PERIOD} $ за выплату, остаток — в последнюю выплату; при досрочном уходе (продажа, расторжение) весь остаток — сразу. По правилу равна ставке, если она ≥ ${SIGNING_BONUS_MIN_POWER}, иначе 0.\n\nПример: ставка 5 → подъёмные 5; ставка 2 → 0.`,
+  bonusPaid: `bonus_paid — сколько подъёмных уже выплачено до старта партии. Равно сумме — «давний» контракт, клуб ничего не должен. Меньше — клуб ещё должен разницу, она пойдёт в ведомость.\n\nПример: подъёмные 5, выплачено 3 → клуб должен 2: по ${SIGNING_BONUS_PER_PERIOD} $ на ближайших выплатах.`,
+  signed: 'signed_week — неделя партии, когда подписан контракт; видна на карточке («Подписан: неделя N»). Стартовый контракт всегда подписан до начала партии, поэтому здесь 0 и поле не редактируется — игра значение из каталога всё равно игнорирует.\n\nПример: стартовый контракт → «Подписан до начала партии»; агент, нанятый на 9-й неделе, → «Подписан: неделя 9».'
+}
 
 const data = computed(() => {
   const text = (props.modelValue || '').trim()
@@ -329,6 +335,54 @@ function setPlayer(playerId) {
 .cf-label {
   font-size: 13px;
   color: #475569;
+}
+
+.cf-help {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: #ccfbf1;
+  color: #0f766e;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: 1px;
+  cursor: help;
+}
+
+.cf-tip {
+  display: none;
+  position: absolute;
+  left: -6px;
+  top: calc(100% + 6px);
+  z-index: 50;
+  width: 320px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #f1f5f9;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: pre-line;
+  text-align: left;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  pointer-events: none;
+}
+
+.cf-help.up .cf-tip {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.cf-help:hover .cf-tip,
+.cf-help:focus .cf-tip {
+  display: block;
 }
 
 .cf-inline {

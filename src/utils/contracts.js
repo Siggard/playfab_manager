@@ -131,8 +131,8 @@ export function contractIssues(contract, allItems) {
   if (!Number.isInteger(left) || left < 1 || (Number.isInteger(length) && left > length)) {
     issues.push({ severity: 'error', message: 'periods_left: целое от 1 до length_periods' })
   }
-  if (data.signed_week !== undefined && (!Number.isInteger(signed) || signed < 0)) {
-    issues.push({ severity: 'error', message: 'signed_week: целое число ≥ 0' })
+  if (data.signed_week !== undefined && signed !== 0) {
+    issues.push({ severity: 'warning', message: `signed_week = ${data.signed_week} — игра его игнорирует и всегда ставит 0 (стартовый контракт подписан до начала партии)` })
   }
 
   const total = toInt(data.bonus_total)
