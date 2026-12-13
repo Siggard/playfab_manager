@@ -71,10 +71,10 @@
         <span class="sub-label">STAFF</span>
         <div class="staff-counters">
           <div
-            v-for="role in staffRoles"
+            v-for="role in staffDisplayRoles"
             :key="role"
             class="staff-counter"
-            :class="{ 'is-zero': !staffCounts[role] }"
+            :class="{ 'is-zero': !staffCounts[role] && !packStaff[role] }"
           >
             <span class="staff-role">{{ role }}</span>
             <button
@@ -87,13 +87,20 @@
               type="number"
               min="0"
               class="staff-value"
-              :value="staffCounts[role]"
+              :value="staffCounts[role] || 0"
               @change="setStaffCount(role, $event.target.value)"
             />
             <button class="staff-btn" @click="changeStaffCount(role, 1)" title="Increase">+</button>
+            <span
+              v-if="packStaff[role]"
+              class="staff-pack-bonus"
+              :title="packStaffTitle(role)"
+            >+{{ packStaff[role] }}</span>
           </div>
         </div>
-        <span class="staff-total">total {{ staffTotal }}</span>
+        <span class="staff-total" :title="packStaffTotal ? 'Счётчики клуба + фишки, которые на старте партии добавят паки из «Личных связей»' : ''">
+          total {{ staffTotal }}<template v-if="packStaffTotal"> <span class="staff-pack-bonus">+{{ packStaffTotal }}</span> = {{ staffTotal + packStaffTotal }} на старте</template>
+        </span>
       </div>
 
       <!-- Reputation: a token on a -10…+10 scale, no zero position -->
@@ -448,6 +455,38 @@ const startingPacks = computed(() => {
     }
   })
 })
+
+// Staff tokens the starting packs («Личные связи») add to the pool on top of the counters
+const packStaff = computed(() => {
+  const sums = {}
+  for (const e of startingPacks.value) {
+    const staff = parseCustomData(e.pack?.CustomData)?.staff || {}
+    for (const [role, n] of Object.entries(staff)) {
+      const v = parseInt(n, 10) || 0
+      if (v > 0) sums[role] = (sums[role] || 0) + v
+    }
+  }
+  return sums
+})
+
+const packStaffTotal = computed(() =>
+  Object.values(packStaff.value).reduce((sum, n) => sum + n, 0)
+)
+
+// Counter roles plus any role only a pack brings
+const staffDisplayRoles = computed(() =>
+  [...new Set([...staffRoles.value, ...Object.keys(packStaff.value)])]
+)
+
+function packStaffTitle(role) {
+  const lines = startingPacks.value
+    .map(e => {
+      const n = parseInt(parseCustomData(e.pack?.CustomData)?.staff?.[role], 10) || 0
+      return n > 0 ? `${e.label}: +${n}` : null
+    })
+    .filter(Boolean)
+  return `На старте партии добавят паки из «Личных связей»:\n${lines.join('\n')}`
+}
 
 // Packs that can still be added: not already here and not handed out by a deck
 const availablePacks = computed(() => {
@@ -1301,6 +1340,17 @@ onUnmounted(() => {
   margin-left: auto;
   font-size: 12px;
   color: #94a3b8;
+}
+
+.staff-pack-bonus {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #ccfbf1;
+  color: #0f766e;
+  font-size: 11px;
+  font-family: monospace;
+  font-weight: 600;
+  cursor: help;
 }
 
 
