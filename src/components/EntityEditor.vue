@@ -250,6 +250,15 @@
           </ul>
         </div>
 
+        <!-- Club finance keys of a team (loan spec); edits the JSON below -->
+        <div v-if="form.ItemClass === 'team'" class="form-group">
+          <label>
+            Финансы клуба
+            <span class="label-hint">поля меняют Custom Data ниже</span>
+          </label>
+          <TeamFinanceFields v-model="form.CustomData" />
+        </div>
+
         <!-- Structured fields for a contract; edits the JSON below -->
         <div v-if="form.ItemClass === 'contract'" class="form-group">
           <label>
@@ -501,6 +510,7 @@ import { hasHiringFields } from '../utils/hiring'
 import ImageUploader from './ImageUploader.vue'
 import EntityCard from './EntityCard.vue'
 import ContractFields from './ContractFields.vue'
+import TeamFinanceFields from './TeamFinanceFields.vue'
 import ContractPanel from './ContractPanel.vue'
 import { contractSummary, findClubOfPlayer, parseData as parseContractData } from '../utils/contracts'
 import { parseTacticFeature, withLearnMatches, tacticFeatureIssues as tacticFeatureIssuesFor } from '../utils/tacticFeatures'

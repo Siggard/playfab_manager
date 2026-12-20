@@ -37,7 +37,9 @@ const defaultSettings = {
         DisplayName: 'New Team',
         CustomData: {
           balance: '0',
-          power: '12'
+          power: '12',
+          overdraft_limit: 40,
+          board_loan: 40
         },
         Tags: [],
         IsStackable: false,
