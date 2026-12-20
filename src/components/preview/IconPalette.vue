@@ -48,7 +48,7 @@ import { usePersistedRef } from '../../composables/usePersistedRef'
 // target textarea; the text stays in the format the game reads (see cardRichText.js).
 const KIND_LABELS = {
   tag: 'Метки', pos: 'Позиции', who: 'Кто', stat: 'Параметры', op: 'Знаки',
-  style: 'Стили', slot: 'Слоты', src: 'Источники'
+  style: 'Стили', slot: 'Слоты', src: 'Источники', time: 'Время'
 }
 
 const props = defineProps({
