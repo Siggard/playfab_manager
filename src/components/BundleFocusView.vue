@@ -46,6 +46,7 @@
           </EntityThumbnail>
           <span class="team-name">{{ teamEntity.DisplayName || teamEntity.ItemId }}</span>
           <span class="team-id">{{ teamEntity.ItemId }}</span>
+          <span v-if="teamInfo.realName" class="team-real" title="Реальный клуб-прототип (CustomData.real_name), в игре не используется">≈ {{ teamInfo.realName }}</span>
           <span v-if="teamInfo.power" class="team-stat">&#9889;{{ teamInfo.power }}</span>
           <span v-if="teamInfo.level" class="team-stat">Lv{{ teamInfo.level }}</span>
           <span v-if="teamInfo.balance" class="team-stat">&#128176;{{ teamInfo.balance }}</span>
@@ -136,6 +137,12 @@
           >+</button>
         </div>
         <span class="rep-hint">&minus;{{ REPUTATION_MAX }}…+{{ REPUTATION_MAX }}, no zero</span>
+      </div>
+
+      <!-- Kit: CustomData.uniform_light / uniform_dark, picked by the player's skin_tone -->
+      <div class="sub-row">
+        <span class="sub-label">KIT</span>
+        <ClubUniforms :club-id="bundleId" />
       </div>
 
       <!-- Infrastructure: one row of location slots -->
@@ -325,10 +332,12 @@
 </template>
 
 <script setup>
+import { usePersistedRef } from '../composables/usePersistedRef'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import BundleItemGroup from './BundleItemGroup.vue'
 import EntityCard from './EntityCard.vue'
 import EntityThumbnail from './EntityThumbnail.vue'
+import ClubUniforms from './ClubUniforms.vue'
 import { usePlayFabData } from '../composables/usePlayFabData'
 import { useSettings } from '../composables/useSettings'
 import {
@@ -355,9 +364,9 @@ const { getTemplate, getBundleTemplateForClass } = useSettings()
 
 // Filters
 const searchQuery = ref('')
-const selectedType = ref('all')
-const selectedTag = ref('all')
-const showOnlyUnassigned = ref(true)
+const selectedType = usePersistedRef('focus.selectedType', 'all')
+const selectedTag = usePersistedRef('focus.selectedTag', 'all')
+const showOnlyUnassigned = usePersistedRef('focus.showOnlyUnassigned', true)
 
 // Quick add
 const quickAddType = ref(null)
@@ -1211,6 +1220,12 @@ onUnmounted(() => {
   font-size: 11px;
   font-family: monospace;
   color: #94a3b8;
+}
+
+.team-real {
+  font-size: 11px;
+  color: #64748b;
+  font-style: italic;
 }
 
 .team-stat {

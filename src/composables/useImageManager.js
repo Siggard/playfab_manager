@@ -145,6 +145,12 @@ export function useImageManager() {
   }
 
   async function uploadImage(file, itemClass, itemId) {
+    return writeImage(file, `${itemClass}/${itemId}.${extFromFile(file)}`)
+  }
+
+  // Write an image at an explicit path under the image root (extra images such as
+  // a club's uniform variants); returns the path
+  async function writeImage(file, path) {
     if (!file.type.startsWith('image/')) {
       throw new Error('File must be an image')
     }
@@ -152,9 +158,6 @@ export function useImageManager() {
     if (!root) {
       throw new Error('Нет папки для картинок: подключите проект игры (📂 вверху) или выберите папку в Settings.')
     }
-
-    const ext = extFromFile(file)
-    const path = `${itemClass}/${itemId}.${ext}`
 
     const { dirParts, fileName } = splitPath(path)
     const dir = await getDirHandle(root, dirParts, { create: true })
@@ -250,6 +253,8 @@ export function useImageManager() {
     imageRootKey,
 
     uploadImage,
+    writeImage,
+    extFromFile,
     getImagePreview,
     removeImage,
     hasImage,

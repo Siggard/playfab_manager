@@ -15,6 +15,7 @@
         <span class="icon">{{ typeIcon }}</span>
         <span class="name" :title="entity.DisplayName">{{ entity.DisplayName || 'Unnamed' }}</span>
       </div>
+      <div v-if="displayInfo.realName" class="real-name" title="Реальный клуб-прототип (CustomData.real_name)">≈ {{ displayInfo.realName }}</div>
       <div class="entity-id">{{ entity.ItemId }}<span v-if="hasFeatureIds" class="feature-dot" title="Has feature_ids">●</span><span v-if="hasDebuffIds" class="debuff-dot" title="Has debuff_ids">●</span></div>
       <!-- Description (feature tactics, personal connections) -->
       <div v-if="showsDescription && entity.Description" class="feature-description">
@@ -35,6 +36,9 @@
         </span>
         <span v-if="displayInfo.position" class="stat position">
           {{ displayInfo.position }}
+        </span>
+        <span v-if="displayInfo.skinTone" class="stat" :title="`Тон кожи: ${displayInfo.skinTone === 'dark' ? 'тёмный' : 'светлый'} — вариант формы клуба (skin_tone)`">
+          <span class="skin-dot" :class="displayInfo.skinTone"></span>
         </span>
         <span v-if="contractBadge" class="stat contract" :class="{ missing: contractBadge.missing }" :title="contractBadge.title">
           📝 {{ contractBadge.text }}
@@ -174,7 +178,7 @@ const learnBadge = computed(() => {
 
 const hasStats = computed(() => {
   const info = displayInfo.value
-  return info.power || info.level || info.balance || info.position || info.salary || info.slots || info.bonusLevel !== null || !!contractBadge.value || !!learnBadge.value
+  return info.power || info.level || info.balance || info.position || info.skinTone || info.salary || info.slots || info.bonusLevel !== null || !!contractBadge.value || !!learnBadge.value
 })
 
 const showsDescription = computed(() =>
@@ -349,6 +353,27 @@ onUnmounted(() => {
   margin-left: 4px;
   font-size: 10px;
 }
+
+.real-name {
+  font-size: 11px;
+  color: #64748b;
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.skin-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid #94a3b8;
+  vertical-align: -1px;
+}
+
+.skin-dot.light { background: #f5d0b0; }
+.skin-dot.dark { background: #7a4a2a; }
 
 .feature-description {
   font-size: 11px;

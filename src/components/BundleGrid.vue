@@ -64,6 +64,7 @@
 </template>
 
 <script setup>
+import { usePersistedRef } from '../composables/usePersistedRef'
 import { ref, computed } from 'vue'
 import BundlePanel from './BundlePanel.vue'
 import StaffPackDeckPanel from './StaffPackDeckPanel.vue'
@@ -76,7 +77,7 @@ const { globalStats } = useBundleStats()
 
 defineEmits(['edit', 'edit-bundle', 'focus'])
 
-const selectedBundleClass = ref('all')
+const selectedBundleClass = usePersistedRef('grid.selectedBundleClass', 'all')
 
 // Merge bundle classes from loaded data + config
 const bundleClasses = computed(() => {

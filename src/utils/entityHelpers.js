@@ -247,6 +247,8 @@ export function getEntityDisplayInfo(entity) {
     level: data.level,
     maxLevel: data.max_level,
     balance: data.balance,
+    realName: typeof data.real_name === 'string' ? data.real_name : '',
+    skinTone: data.skin_tone === 'light' || data.skin_tone === 'dark' ? data.skin_tone : '',
     position: position,
     playerTags: playerTags,
     style: data.style,

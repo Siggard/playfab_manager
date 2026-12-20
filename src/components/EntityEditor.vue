@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay">
-    <div class="modal-container" :class="{ 'with-help': showHelp || showContract }">
+    <div class="modal-container" :class="{ 'with-help': showHelp || showContract, 'with-preview': hasPreview }">
       <div class="modal-content">
         <div class="modal-header">
           <h3>{{ isNew ? 'Create New Entity' : 'Edit Entity' }}</h3>
@@ -175,12 +175,53 @@
           />
         </div>
 
+        <!-- Team: real-life prototype club (CustomData.real_name), editor-only -->
+        <div v-if="form.ItemClass === 'team'" class="form-group">
+          <label>
+            Реальный прототип
+            <span class="label-hint">real_name — в игре не используется</span>
+          </label>
+          <input
+            type="text"
+            :value="customField('real_name')"
+            placeholder="Например, Wigan Athletic"
+            @change="setCustomField('real_name', $event.target.value.trim())"
+          />
+        </div>
+
+        <!-- Player: skin tone picks the club kit variant (CustomData.skin_tone) -->
+        <div v-if="form.ItemClass === 'player'" class="form-group">
+          <label>
+            Тон кожи
+            <span class="label-hint">skin_tone — по нему игра выбирает вариант формы клуба</span>
+          </label>
+          <div class="skin-toggle">
+            <button
+              v-for="opt in SKIN_TONES"
+              :key="opt.value"
+              type="button"
+              class="skin-opt"
+              :class="{ active: customField('skin_tone') === opt.value }"
+              @click="setCustomField('skin_tone', opt.value)"
+            >
+              <span v-if="opt.value" class="skin-dot" :class="opt.value"></span>{{ opt.label }}
+            </button>
+          </div>
+        </div>
+
         <div class="form-group">
-          <label>Description</label>
+          <label>
+            Description
+            <span v-if="hasPreview" class="label-hint">значки — кликом из палитры, видно в превью справа</span>
+          </label>
+          <!-- Card texts: a glyph palette inserts {kind:name} at the cursor -->
+          <IconPalette v-if="hasPreview" v-model="form.Description" :target="descriptionEl" />
           <textarea
+            ref="descriptionEl"
             v-model="form.Description"
             placeholder="Optional description"
-            rows="2"
+            :rows="hasPreview ? 4 : 2"
+            :class="{ 'with-palette': hasPreview }"
           ></textarea>
         </div>
 
@@ -217,6 +258,31 @@
        </div>
 
        <div class="modal-col modal-col-data">
+        <!-- Live card preview: infographic rows / debuff plate as the game draws them -->
+        <div v-if="FEATURE_PREVIEW_CLASSES.includes(form.ItemClass)" class="form-group">
+          <label>
+            Превью на карте
+            <span class="label-hint">собирается по тем же правилам, что в игре</span>
+          </label>
+          <FeaturePreview
+            :item-class="form.ItemClass"
+            :custom-data="form.CustomData"
+            :name="form.DisplayName"
+            :description="form.Description"
+          />
+        </div>
+        <div v-if="form.ItemClass === 'debuff_player'" class="form-group">
+          <label>
+            Превью на карте
+            <span class="label-hint">описание + коды значков в {скобках}</span>
+          </label>
+          <DebuffPreview
+            :name="form.DisplayName"
+            :description="form.Description"
+            :image-path="form.imagePath || ''"
+          />
+        </div>
+
         <!-- Structured fields for the hiring board classes; edits the JSON below -->
         <HiringFields
           v-if="hasHiringFields(form.ItemClass)"
@@ -511,6 +577,13 @@ import ImageUploader from './ImageUploader.vue'
 import EntityCard from './EntityCard.vue'
 import ContractFields from './ContractFields.vue'
 import TeamFinanceFields from './TeamFinanceFields.vue'
+import FeaturePreview from './preview/FeaturePreview.vue'
+import IconPalette from './preview/IconPalette.vue'
+import DebuffPreview from './preview/DebuffPreview.vue'
+
+const FEATURE_PREVIEW_CLASSES = ['feature_tactic', 'feature_tactic_slot', 'feature_player']
+const descriptionEl = ref(null)
+const hasPreview = computed(() => FEATURE_PREVIEW_CLASSES.includes(form.ItemClass) || form.ItemClass === 'debuff_player')
 import ContractPanel from './ContractPanel.vue'
 import { contractSummary, findClubOfPlayer, parseData as parseContractData } from '../utils/contracts'
 import { parseTacticFeature, withLearnMatches, tacticFeatureIssues as tacticFeatureIssuesFor } from '../utils/tacticFeatures'
@@ -1006,6 +1079,35 @@ function fixNestedJson() {
   }
 }
 
+const SKIN_TONES = [
+  { value: '', label: 'не задан' },
+  { value: 'light', label: 'светлый' },
+  { value: 'dark', label: 'тёмный' }
+]
+
+// One CustomData key read from / written to the JSON text; '' removes the key
+function customField(key) {
+  try {
+    const v = JSON.parse(form.CustomData || '{}')?.[key]
+    return typeof v === 'string' ? v : ''
+  } catch {
+    return ''
+  }
+}
+
+function setCustomField(key, value) {
+  let data
+  try {
+    data = form.CustomData.trim() ? JSON.parse(form.CustomData) : {}
+  } catch {
+    return
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return
+  if (value) data[key] = value
+  else delete data[key]
+  form.CustomData = JSON.stringify(data, null, 2)
+}
+
 function addTag() {
   const tag = newTag.value.trim()
   if (tag && !form.Tags.includes(tag)) {
@@ -1122,6 +1224,26 @@ function handleDuplicate() {
   gap: 0;
   width: min(1000px, 96vw);
   transition: width 0.2s ease;
+}
+
+textarea.with-palette {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* Card preview: room for the 2× card (576 px) in the data column without a scrollbar */
+.modal-container.with-preview {
+  width: min(1320px, 96vw);
+}
+
+.modal-container.with-preview .modal-columns {
+  grid-template-columns: minmax(0, 4fr) minmax(640px, 7fr);
+}
+
+@media (max-width: 1100px) {
+  .modal-container.with-preview .modal-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .modal-container.with-help {
@@ -1911,4 +2033,40 @@ function handleDuplicate() {
   box-shadow: none;
   background: transparent;
 }
+
+.skin-toggle {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.skin-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  font-size: 12px;
+  color: #475569;
+  cursor: pointer;
+}
+
+.skin-opt.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.skin-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid #94a3b8;
+}
+
+.skin-dot.light { background: #f5d0b0; }
+.skin-dot.dark { background: #7a4a2a; }
 </style>

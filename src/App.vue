@@ -178,7 +178,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
+import { usePersistedRef } from './composables/usePersistedRef'
 import FileUploader from './components/FileUploader.vue'
 import ExportButton from './components/ExportButton.vue'
 import EntityPool from './components/EntityPool.vue'
@@ -227,8 +228,21 @@ const bundleCreatorVisible = ref(false)
 const settingsVisible = ref(false)
 
 // Focus mode state
-const viewMode = ref('grid') // 'grid' | 'focus' | 'browse'
-const focusedBundleId = ref(null)
+// Kept across reloads: the editor reopens on the section / bundle the user left
+const viewMode = usePersistedRef('viewMode', 'grid', v => ['grid', 'focus', 'browse'].includes(v)) // 'grid' | 'focus' | 'browse'
+const focusedBundleId = usePersistedRef('focusedBundleId', null, v => v === null || typeof v === 'string')
+
+// A remembered bundle that is not in the loaded catalog: fall back to the grid
+watch(
+  () => [isLoaded.value, focusedBundleId.value, state.entities.length],
+  () => {
+    if (!isLoaded.value || viewMode.value !== 'focus') return
+    if (!focusedBundleId.value || !state.entities.some(e => e.ItemId === focusedBundleId.value)) {
+      exitFocusMode()
+    }
+  },
+  { immediate: true }
+)
 
 // Auto-save restore dialog
 const showRestoreDialog = ref(false)

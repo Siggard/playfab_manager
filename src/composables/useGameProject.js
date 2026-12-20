@@ -116,6 +116,46 @@ export async function getProjectImagesDir({ create = false } = {}) {
   }
 }
 
+// Entries of a project folder: { dirs: [name], files: [name] } sorted; null when the
+// project is not connected / no permission / the folder is missing. Never prompts.
+export async function listProjectDir(relPath) {
+  const handle = await loadHandle()
+  if (!handle || pointsAtCatalog.value) return null
+  try {
+    if ((await handle.queryPermission({ mode: 'readwrite' })) !== 'granted') return null
+    let dir = handle
+    for (const part of relPath.split('/').filter(Boolean)) dir = await dir.getDirectoryHandle(part)
+    const dirs = []
+    const files = []
+    for await (const [name, entry] of dir.entries()) {
+      if (entry.kind === 'directory') dirs.push(name)
+      else files.push(name)
+    }
+    const cmp = new Intl.Collator(undefined, { numeric: true }).compare
+    return { dirs: dirs.sort(cmp), files: files.sort(cmp) }
+  } catch {
+    return null
+  }
+}
+
+// Any file of the connected game project by its path from the project root
+// ('images/infographic/tag/speed.png', 'fonts/Rubik-Bold.ttf'); null when the project is
+// not connected, has no permission, or the file is missing. Never prompts.
+export async function getProjectFile(relPath) {
+  const handle = await loadHandle()
+  if (!handle || pointsAtCatalog.value) return null
+  try {
+    if ((await handle.queryPermission({ mode: 'readwrite' })) !== 'granted') return null
+    const parts = relPath.split('/').filter(Boolean)
+    let dir = handle
+    for (const part of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part)
+    const fileHandle = await dir.getFileHandle(parts[parts.length - 1])
+    return await fileHandle.getFile()
+  } catch {
+    return null
+  }
+}
+
 async function hasEntry(dir, name, kind) {
   try {
     if (kind === 'directory') await dir.getDirectoryHandle(name)

@@ -203,6 +203,7 @@
             </td>
             <td class="td-name">
               <span class="entity-name">{{ entity.DisplayName || 'Unnamed' }}</span>
+              <span v-if="getDisplayInfo(entity)?.realName" class="entity-desc" title="Реальный клуб-прототип (CustomData.real_name)">≈ {{ getDisplayInfo(entity).realName }}</span>
               <span v-if="entity.Description" class="entity-desc">{{ entity.Description }}</span>
             </td>
             <td class="td-id">
@@ -298,6 +299,7 @@
 </template>
 
 <script setup>
+import { usePersistedRef } from '../composables/usePersistedRef'
 import { ref, computed } from 'vue'
 import EntityCard from './EntityCard.vue'
 import EntityThumbnail from './EntityThumbnail.vue'
@@ -323,12 +325,12 @@ const naturalCollator = new Intl.Collator(undefined, { numeric: true, sensitivit
 
 defineEmits(['edit', 'back', 'create'])
 
-const selectedType = ref('all')
-const searchQuery = ref('')
-const assignedFilter = ref('all')
-const sortBy = ref('name')
-const sortDirection = ref('asc')
-const viewType = ref('table')
+const selectedType = usePersistedRef('browse.selectedType', 'all')
+const searchQuery = usePersistedRef('browse.searchQuery', '')
+const assignedFilter = usePersistedRef('browse.assignedFilter', 'all')
+const sortBy = usePersistedRef('browse.sortBy', 'name')
+const sortDirection = usePersistedRef('browse.sortDirection', 'asc', v => v === 'asc' || v === 'desc')
+const viewType = usePersistedRef('browse.viewType', 'table')
 
 const TABLE_THEME_KEY = 'playfab-editor-entity-table-theme'
 const tableTheme = ref(localStorage.getItem(TABLE_THEME_KEY) === 'dark' ? 'dark' : 'light')
